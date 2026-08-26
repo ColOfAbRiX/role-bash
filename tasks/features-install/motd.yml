@@ -9,31 +9,56 @@
     group: root
   tags: bash
 
+- name: "MOTD : Disable show-motd package script"
+  template:
+    src:   etc/profile.d/89-motd-shown.sh.j2
+    dest:  "{{ bash_profile_d }}/89-motd-shown.sh"
+    mode:  '0644'
+    owner: root
+    group: root
+  tags: bash
+
 - name: "MOTD : Silence Ubuntu default MOTD scripts"
-  become: yes
+  become: true
   ansible.builtin.find:
     paths: /etc/update-motd.d
     patterns: "*"
-    file_type: file
   register: motd_scripts
   tags: bash
 
 - name: "MOTD : Set default Ubuntu scripts to non-executable"
-  become: yes
+  become: true
   ansible.builtin.file:
     path: "{{ item.path }}"
     mode: '0644'
+    follow: yes
   loop: "{{ motd_scripts.files }}"
-  when: "'90-custom' not in item.path"
+  when: not item.isdir
   tags: bash
 
 - name: "MOTD : Disable motd-news.timer"
-  become: yes
+  become: true
   ansible.builtin.systemd:
     name: motd-news.timer
     state: stopped
     enabled: no
     masked: yes
+  tags: bash
+
+- name: "MOTD : Clear cached dynamic MOTD"
+  become: true
+  ansible.builtin.copy:
+    content: ""
+    dest: /run/motd.dynamic
+    mode: '0644'
+  tags: bash
+
+- name: "MOTD : Clear static MOTD"
+  become: true
+  ansible.builtin.copy:
+    content: ""
+    dest: /etc/motd
+    mode: '0644'
   tags: bash
 
 - name: "MOTD : Directory"
