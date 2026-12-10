@@ -126,6 +126,8 @@ def color_level(value, min_value=0.0, max_value=1.0, func=lambda x: x):
     ]
 
     max_index = len(COLOR_SCALE) - 1
+    if max_value == min_value:
+        return COLOR_SCALE[0]
     color_index = int(round(
         max_index * min(1.0, max(0.0,
             func((value - min_value) / (max_value - min_value))
@@ -152,7 +154,7 @@ def color_loadavg(value):
 
 
 def rlen(val):
-    return len(repr(val))
+    return len(re.sub(r'\033\[[0-9;]*m', '', str(val)))
 
 
 def file_entry(file_path, regex, default=()):
@@ -279,7 +281,7 @@ try:
             if search:
                 cpus[search.group(1)] = cpus.get(search.group(1), 0) + 1
 
-    for cpu, count in cpus.iteritems():
+    for cpu, count in cpus.items():
         data_output.append({
             'title': "CPU",
             'value': "%s x %s" % (str(count), cpu),
@@ -304,7 +306,7 @@ if __psutil__:
                 pass
 
         output = ""
-        for status, count in statuses.iteritems():
+        for status, count in statuses.items():
             if output == "":
                 output = "{0} {1}".format(count, status)
             else:
@@ -501,7 +503,7 @@ if __psutil__:
             users[user.name] = users.get(user.name, 0) + 1
 
         output = ""
-        for user, count in users.iteritems():
+        for user, count in users.items():
             if output == "":
                 output = user
             else:
@@ -537,12 +539,12 @@ for line in data_output:
     else:
         output = "   %s" % line['title'].ljust(20, '.') + ": "
 
-    if __colored__ and 'color' in line:
+    if __colored__ and line.get('color'):
         output += line['color']
 
     output += line['value']
 
-    if __colored__ and 'color' in line:
+    if __colored__ and line.get('color'):
         output += attr("reset")
 
     # Truncate output to max 80 characters
@@ -551,9 +553,9 @@ for line in data_output:
         output_len = 20 + line['value_len']
     else:
         # Calculating the length of the line
-        output_len = len(" " * 25 + line['value'] + "..   ")
+        output_len = len(" " * 25 + line['value'] + "...  ")
 
-    output = (output[:75] + "..") if output_len > 80 else output
+    output = (output[:75] + "..." + attr("reset")) if output_len > 80 else output
 
     print(output, end='')
     print("")
